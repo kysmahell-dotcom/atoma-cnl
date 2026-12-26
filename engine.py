@@ -55,6 +55,20 @@ GRAMMAR={
 ('exists',0, rf'{s} (?P<neg>no )?tiene (?:{sa}) {v}'),
 ]}
 # Characteristic must precede generic part, to avoid ambiguity.
+# Conjoined components are a single joint schema; independent parts do
+# not entail the defeasible co-role relationship.
+w=slot("w",C)
+a2=slot("a2",ENART); sa2=slot("a2",ESART)
+GRAMMAR['en'][:0]=[
+ ('joint',0,rf'Every {c} (?P<verb>has|does not have) {ea} {v} and {a2} {w}'),
+ ('joint',1,rf'{ea} {v} and {a2} {w} are (?P<neg>not )?part of every {c}'),
+ ('member',0,rf'{s} is (?P<neg>not )?part of {ea} {v}'),
+]
+GRAMMAR['es'][:0]=[
+ ('joint',0,rf'Cada {c} (?P<neg>no )?tiene {sa} {v} y {sa2} {w}'),
+ ('joint',1,rf'{sa} {v} y {sa2} {w} (?P<neg>no )?forman parte de cada {c}'),
+ ('member',0,rf'{s} (?P<neg>no )?forma parte de {sa} {v}'),
+]
 GRAMMAR['en'].sort(key=lambda item: 0 if item[0]=='characteristic' else 1)
 
 def parse(sentence, lang='en'):
@@ -71,17 +85,27 @@ def parse(sentence, lang='en'):
         if not m: continue
         d=m.groupdict()
         subject=d.get('s') or d.get('c')
-        value=d['v']; obj=d.get('o','')
+        value=d['v']; obj=d.get('o') or d.get('w') or ''
         # Reserved grammar words may not be standalone open-class nouns.
         if value.lower() in {'a','an','the','un','una','el','la','not','no'} or subject.lower() in {'a','an','the','un','una'} or set(value.split()) & {'and','or','y','o','not','no','of','called','de','llamado','llamada'}:
             continue
         positive=not (d.get('neg') or d.get('verb')=='does not have')
+        if pred=='joint' and (obj==value or set(obj.split()) & {'and','or','y','o','not','no','of','called','de','llamado','llamada'}):
+            continue
         atom=Atom(pred, subject, value, obj, positive)
         article=d['a']
         if lang=='en' and (article=='the' or (pred=='characteristic' and view==0)):
             article='an' if value[0] in 'aeiou' else 'a'
         if lang=='es': article={'el':'un','la':'una'}.get(article,article)
-        return Parsed(atom,view,{value:article})
+        lex={value:article}
+        if pred=='joint':
+            other=d['a2']
+            if lang=='es': other={'el':'un','la':'una'}.get(other,other)
+            lex[obj]=other
+            # Joint conjunction commutes, independent of input order.
+            if obj<value: atom=replace(atom,value=obj,object=value)
+            lex[('joint-order',atom.subject,atom.value,atom.object)]=(value,obj)
+        return Parsed(atom,view,lex)
     raise ValueError("Input outside supported controlled grammar: "+sentence)
 
 def render(atom,lang,lex,view=0):
@@ -90,6 +114,10 @@ def render(atom,lang,lex,view=0):
     if lang not in GRAMMAR: raise ValueError("Unsupported language")
     a=lex.get(v) or ('an' if lang=='en' and v[0] in 'aeiou' else 'a' if lang=='en' else 'un')
     noun=[a,v]
+    other=[lex.get(o) or ('an' if lang=='en' and o and o[0] in 'aeiou' else 'a' if lang=='en' else 'un'),o]
+    if p=='joint' and lex.get(('joint-order',s,v,o))==(o,v): noun,other=other,noun
+    probable=p.startswith('maybe_')
+    if probable: p=p[6:]
     if lang=='en':
         cop=['is'] if positive else ['is','not']
         has=['has'] if positive else ['does','not','have']
@@ -99,8 +127,10 @@ def render(atom,lang,lex,view=0):
         if p=='named': words=[s,*cop,*noun,'of',o] if view==0 else [o,*has,*noun,'called',s]
         elif p=='part': words=[*universal,*has,*noun] if view==0 else [*noun,*cop,'part','of',*universal]
         elif p=='characteristic': words=[*kind,*has,*specific] if view==0 else [*noun,*cop,'characteristic','for',*kind]
-        elif p=='type': words=[s,*cop,*noun]
-        elif p=='exists': words=[s,*has,*noun]
+        elif p=='joint': words=[*universal,*has,*noun,'and',*other] if view==0 else [*noun,'and',*other,'are',*(['not'] if not positive else []),'part','of',*universal]
+        elif p=='member': words=[s,*cop,*(['probably'] if probable else []),'part','of',*noun]
+        elif p=='type': words=[s,*cop,*(['probably'] if probable else []),*noun]
+        elif p=='exists': words=[s,*has,*(['probably'] if probable else []),*noun]
         else: raise ValueError('Unknown predicate')
     else:
         neg=[] if positive else ['no']
@@ -111,8 +141,10 @@ def render(atom,lang,lex,view=0):
         if p=='named': words=[s,*cop,*noun,'de',o] if view==0 else [o,*has,*noun,'llamad'+gender,s]
         elif p=='part': words=[*universal,*has,*noun] if view==0 else [*noun,*neg,'forma','parte','de',*universal]
         elif p=='characteristic': words=[*kind,*has,*noun,'específic'+gender] if view==0 else [*noun,*cop,'característic'+gender,'de',*kind]
-        elif p=='type': words=[s,*cop,*noun]
-        elif p=='exists': words=[s,*has,*noun]
+        elif p=='joint': words=[*universal,*has,*noun,'y',*other] if view==0 else [*noun,'y',*other,*neg,'forman','parte','de',*universal]
+        elif p=='member': words=[s,*neg,'forma',*(['probablemente'] if probable else []),'parte','de',*noun]
+        elif p=='type': words=[s,*cop,*(['probablemente'] if probable else []),*noun]
+        elif p=='exists': words=[s,*has,*(['probablemente'] if probable else []),*noun]
         else: raise ValueError('Unknown predicate')
     result=' '.join(words)
     return result[0].upper()+result[1:]+'.'
@@ -162,11 +194,64 @@ class KnowledgeBase:
                 for us in base[u]:
                     for ms in base[m]:
                         supports.add(us|ms)
+        # Typed rules derive definite and defeasible judgments separately.
+        # Negative/direct evidence is stronger than an assumption.
+        def add(conclusion, premises):
+            underlying=replace(conclusion,predicate=conclusion.predicate.removeprefix('maybe_'))
+            if underlying.opposite() in base or (conclusion.predicate.startswith('maybe_') and underlying in out):
+                return
+            supports={frozenset()}
+            for premise in premises:
+                supports={a|b for a in supports for b in out[premise]}
+            dst=out.setdefault(conclusion,set())
+            dst.update(supports)
+            # Remove nonminimal proofs.
+            out[conclusion]={a for a in dst if not any(b<a for b in dst)}
+        schemas=[a for a in base if a.positive and a.predicate=='joint']
+        active=[]
+        for schema in schemas:
+            parts=[Atom('part',schema.subject,r) for r in (schema.value,schema.object)]
+            if any(p.opposite() in base for p in parts):
+                # A conflicting component makes this joint schema unusable.
+                out.pop(schema,None)
+                continue
+            active.append(schema)
+            for p in parts: add(p,[schema])
+        # First compute definite consequences of all active schemata.
+        for schema in active:
+            for role in (schema.value,schema.object):
+                part=Atom('part',schema.subject,role)
+                for e in base:
+                    if e.positive and e.predicate=='type' and e.value==role:
+                        add(Atom('member',e.subject,schema.subject),[e,part])
+                        # Membership of the whole class (not mere participation).
+                    if e.positive and e.predicate=='type' and e.value==schema.subject:
+                        add(Atom('exists',e.subject,role),[e,part])
+        # Then derive assumptions, never allowing them to defeat direct evidence.
+        for schema in active:
+            for role in (schema.value,schema.object):
+                opposite=schema.object if role==schema.value else schema.value
+                for e in base:
+                    if not e.positive or e.value!=role: continue
+                    if e.predicate=='type':
+                        add(Atom('maybe_exists',e.subject,opposite),[schema,e])
+                    elif e.predicate=='exists':
+                        add(Atom('maybe_type',e.subject,opposite),[schema,e])
+        # Finally derive tentative membership with all supporting proofs.
+        for schema in active:
+            for role in (schema.value,schema.object):
+                part=Atom('part',schema.subject,role)
+                for e in list(out):
+                    if e.positive and e.predicate=='maybe_type' and e.value==role:
+                        add(Atom('maybe_member',e.subject,schema.subject),[e,part])
+        for atom in list(out):
+            if atom.predicate.startswith('maybe_') and replace(atom,predicate=atom.predicate[6:]) in out:
+                del out[atom]
         self.facts=out
     def conclusions(self):
         results=[]
         for atom,supports in sorted(self.facts.items()):
-            views=(0,1) if atom.predicate in {'named','part','characteristic'} else (0,)
+            views=(0,1) if atom.predicate in {'named','part','characteristic','joint'} else (0,)
             for view in views:
                 results.append({'sentence':render(atom,self.lang,self.lex,view),
                                 'evidence':[sorted(x) for x in sorted(supports,key=lambda x:tuple(sorted(x)))]})

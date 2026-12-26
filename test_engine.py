@@ -79,7 +79,7 @@ class TestCNL(unittest.TestCase):
                 self.assertNotIn(pos,k.facts)
     def test_reject_ungrammatical(self):
         k=KnowledgeBase('en')
-        for s in ('','random text','Every a has a .','Elena is not.','Every family has a parent and a child.'):
+        for s in ('','random text','Every a has a .','Elena is not.','Every family has a parent and a .'):
             with self.assertRaises(ValueError):
                 k.tell(s)
         self.assertEqual(k.facts,{})
