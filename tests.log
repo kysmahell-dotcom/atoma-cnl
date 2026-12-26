@@ -1,0 +1,14 @@
+test_all_definitions_randomized (test_engine.TestCNL.test_all_definitions_randomized) ... ok
+test_derive_and_retract (test_engine.TestCNL.test_derive_and_retract) ... ok
+test_equivalence (test_engine.TestCNL.test_equivalence) ... ok
+test_multiple_support_and_negative_exception (test_engine.TestCNL.test_multiple_support_and_negative_exception) ... ok
+test_reject_ungrammatical (test_engine.TestCNL.test_reject_ungrammatical) ... ok
+test_revision (test_engine.TestCNL.test_revision) ... ok
+test_revision_equivalent_forms (test_engine.TestCNL.test_revision_equivalent_forms) ... ok
+test_specific_article (test_engine.TestCNL.test_specific_article) ... ok
+test_unknowns_and_metamorphic (test_engine.TestCNL.test_unknowns_and_metamorphic) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.045s
+
+OK

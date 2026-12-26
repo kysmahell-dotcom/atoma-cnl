@@ -1,0 +1,83 @@
+> evidence 1
+[
+  {
+    "sentence": "Every glider has a wing.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "sentence": "A wing is part of every glider.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  }
+]
+> evidence 2
+[
+  {
+    "sentence": "Nel has a wing.",
+    "evidence": [
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "sentence": "Every glider has a wing.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "sentence": "A wing is part of every glider.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "sentence": "Nel is a glider.",
+    "evidence": [
+      [
+        2
+      ]
+    ]
+  }
+]
+> evidence 3
+[
+  {
+    "sentence": "Every glider has a wing.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "sentence": "A wing is part of every glider.",
+    "evidence": [
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "sentence": "Nel is not a glider.",
+    "evidence": [
+      [
+        3
+      ]
+    ]
+  }
+]
+> 
