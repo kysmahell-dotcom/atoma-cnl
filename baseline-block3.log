@@ -1,0 +1,86 @@
+EEEEEE
+======================================================================
+ERROR: test_check_morphology (test_block3.Block3.test_check_morphology)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 67, in test_check_morphology
+    a=k.tell('Dane has 1 box.')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 162, in tell
+    parsed=parse(sentence,self.lang)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 109, in parse
+    raise ValueError("Input outside supported controlled grammar: "+sentence)
+ValueError: Input outside supported controlled grammar: Dane has 1 box
+
+======================================================================
+ERROR: test_different_nouns_and_duplicates (test_block3.Block3.test_different_nouns_and_duplicates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 21, in test_different_nouns_and_duplicates
+    a=k.tell('John has 3 apples.')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 162, in tell
+    parsed=parse(sentence,self.lang)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 109, in parse
+    raise ValueError("Input outside supported controlled grammar: "+sentence)
+ValueError: Input outside supported controlled grammar: John has 3 apples
+
+======================================================================
+ERROR: test_generated_revision_and_negative_controls (test_block3.Block3.test_generated_revision_and_negative_controls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 56, in test_generated_revision_and_negative_controls
+    a=k.tell(f'Xen {verb} {n} {noun}s.')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 162, in tell
+    parsed=parse(sentence,self.lang)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 109, in parse
+    raise ValueError("Input outside supported controlled grammar: "+sentence)
+ValueError: Input outside supported controlled grammar: Xen has 20983 luma0as
+
+======================================================================
+ERROR: test_quantity (test_block3.Block3.test_quantity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 9, in test_quantity
+    a=k.tell('John has 3 apples.')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 162, in tell
+    parsed=parse(sentence,self.lang)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 109, in parse
+    raise ValueError("Input outside supported controlled grammar: "+sentence)
+ValueError: Input outside supported controlled grammar: John has 3 apples
+
+======================================================================
+ERROR: test_spanish (test_block3.Block3.test_spanish)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 42, in test_spanish
+    a=k.tell('Juan tiene 1 manzana.')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 162, in tell
+    parsed=parse(sentence,self.lang)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/shared/atoma-cnl-block3/engine.py", line 109, in parse
+    raise ValueError("Input outside supported controlled grammar: "+sentence)
+ValueError: Input outside supported controlled grammar: Juan tiene 1 manzana
+
+======================================================================
+ERROR: test_type_with_relations (test_block3.Block3.test_type_with_relations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 33, in test_type_with_relations
+    self.check(k,'Michael and John are parents.',[(a,b)])
+  File "/workspace/shared/atoma-cnl-block3/test_block3.py", line 6, in check
+    self.assertEqual(a[s],{frozenset(p) for p in evidence})
+                     ~^^^
+KeyError: 'Michael and John are parents.'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.010s
+
+FAILED (errors=6)

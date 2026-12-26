@@ -1,4 +1,4 @@
-# Atoma CNL — candidate for Thinknowlogy Blocks 1–2
+# Atoma CNL — candidate for Thinknowlogy Blocks 1–3
 
 A small deterministic controlled-language knowledge base, implemented independently
 with AI assistance. Initial candidate scope: definitions 1, 2 and 3 of the public
@@ -100,3 +100,34 @@ conjunction instead of a well-formed newly supported conjunction.
 This is a restricted-grammar extension, not a general natural language
 reasoner or independently accepted prize claim. The treatment of conflicts
 and assumptions is explicitly scoped to the challenge's conventions.
+
+## Block 3 extension (definitions 7 and 8; candidate)
+
+This separate extension represents quantified possession as typed facts
+(subject, plural noun key, positive integer) and builds group facts from
+distinct subjects with the same head noun. It also aggregates positive class
+membership, including definite named relation facts, without aggregating
+defeasible assumptions. Group proof sets carry one independent witness for
+each distinct member. Changes to counts replace superseded counts and cause
+the whole derived group to be recomputed; removal of facts retracts unsupported
+groups. An explicit negative membership overrides grouping from named relations.
+
+Both language realizers construct the group clause from referents, noun,
+quantity and closed-class grammar tokens. English and Spanish regular noun
+inflection is productive; irregular morphology, ambiguous inflections and
+collective/shared possession are outside the current controlled fragment.
+The system groups quantities asserted by different persons in the stipulated
+challenge semantics, assumes no overlap unless separately addressed, and
+does not claim unrestricted natural-language understanding. Group names
+are displayed in evidence order. Groups are derived outputs; this extension
+does not parse a newly asserted coordinated conclusion or implement Block 4
+confirmation. It uses current maximum groups rather than emitting every
+subset. These are intentional differences for sponsor review.
+
+Run the full suite with `python -m unittest -v`. The six new test methods
+include 2,000 generated bilingual count/retraction scenarios, examples of
+definitions 7 and 8, singular/plural, unrelated nouns, duplicate support,
+named relations, updated facts and negative controls. The previous 15 methods
+continue to pass. AI-assisted development; no claim of sponsor approval or
+payment. The official maximum for the two definitions is EUR 1,000, separate
+from the prior pending Block 1 and 2 submissions.

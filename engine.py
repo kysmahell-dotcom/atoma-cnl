@@ -1,6 +1,7 @@
 """A controlled language -> typed logical facts -> language realization pipeline."""
 from dataclasses import dataclass, replace
 from collections import defaultdict
+from itertools import product
 import re
 
 @dataclass(frozen=True, order=True)
@@ -71,6 +72,24 @@ GRAMMAR['es'][:0]=[
 ]
 GRAMMAR['en'].sort(key=lambda item: 0 if item[0]=='characteristic' else 1)
 
+
+# Productive regular-noun morphology; no stored domain vocabulary.
+def pluralize(noun,lang):
+    parts=noun.split()
+    word=parts[-1]
+    if lang=='en':
+        if re.search(r'[^aeiou]y$',word): word=word[:-1]+'ies'
+        elif word.endswith(('s','x','z','ch','sh')): word+='es'
+        else: word+='s'
+    else:
+        if word.endswith('z'): word=word[:-1]+'ces'
+        elif word[-1] in 'aeiouáéó': word+='s'
+        else: word+='es'
+    return ' '.join(parts[:-1]+[word])
+
+def coordinate(names,lang):
+    return ', '.join(names[:-1])+(' and ' if lang=='en' else ' y ')+names[-1]
+
 def parse(sentence, lang='en'):
     if lang not in GRAMMAR: raise ValueError("Unsupported language")
     if not isinstance(sentence,str) or not sentence.strip() or not sentence.strip().endswith('.'):
@@ -80,6 +99,16 @@ def parse(sentence, lang='en'):
     if sentence.split(' ')[0].lower() in {'a','an','the','un','una','el','la'}:
         sentence=sentence[0].lower()+sentence[1:]
         # Proper name ambiguity avoided: article only applies to constructions 1.
+    # Counts use an explicit typed numerical predicate; positive integers
+    # and regular noun inflection are part of the controlled grammar.
+    counted=re.fullmatch(rf'{s} '+('has' if lang=='en' else 'tiene')+rf' (?P<n>[1-9][0-9]*) {v}',sentence)
+    if counted:
+        d=counted.groupdict()
+        noun=d['v']; count=int(d['n'])
+        if not set(noun.split()) & {'and','or','y','o','not','no','of','called','de','llamado','llamada'}:
+            plural=pluralize(noun,lang) if count==1 else noun
+            return Parsed(Atom('quantity',d['s'],plural,str(count)),0,{('count-form',d['s'],plural,str(count)):noun})
+        raise ValueError('Conjoined or relational count unsupported')
     for pred,view,pattern in GRAMMAR[lang]:
         m=re.fullmatch(pattern,sentence)
         if not m: continue
@@ -112,6 +141,14 @@ def render(atom,lang,lex,view=0):
     """Compose a clause from typed relations, referring expressions and grammar tokens."""
     p,s,v,o,positive=atom.predicate,atom.subject,atom.value,atom.object,atom.positive
     if lang not in GRAMMAR: raise ValueError("Unsupported language")
+    if p=='quantity':
+        noun=lex.get(('count-form',s,v,o),v)
+        return f"{s} {'has' if lang=='en' else 'tiene'} {o} {noun}."
+    if p in {'quantity_group','type_group'}:
+        names=coordinate(s.split('|'),lang)
+        if p=='type_group':
+            return f"{names} {'are' if lang=='en' else 'son'} {pluralize(v,lang)}."
+        return f"{names} {'have' if lang=='en' else 'tienen'} {o} {v} {'together' if lang=='en' else 'en total'}."
     a=lex.get(v) or ('an' if lang=='en' and v[0] in 'aeiou' else 'a' if lang=='en' else 'un')
     noun=[a,v]
     other=[lex.get(o) or ('an' if lang=='en' and o and o[0] in 'aeiou' else 'a' if lang=='en' else 'un'),o]
@@ -163,7 +200,10 @@ class KnowledgeBase:
         atom=parsed.atom
         # A contradictory new observation removes active earlier observations,
         # including alternate constructions of the same logical atom.
-        self.explicit={i:x for i,x in self.explicit.items() if x.atom!=atom.opposite()}
+        self.explicit={i:x for i,x in self.explicit.items() if x.atom!=atom.opposite()
+                       and not (atom.predicate=='quantity' and x.atom.predicate=='quantity'
+                                and (x.atom.subject,x.atom.value)==(atom.subject,atom.value)
+                                and x.atom.object!=atom.object)}
         i=self._next
         self._next+=1
         self.explicit[i]=parsed
@@ -247,6 +287,29 @@ class KnowledgeBase:
         for atom in list(out):
             if atom.predicate.startswith('maybe_') and replace(atom,predicate=atom.predicate[6:]) in out:
                 del out[atom]
+        # Group active facts by logical noun and distinct referents.
+        # Every member contributes exactly once, regardless of duplicate
+        # observations. Each proof carries one support per member.
+        counts=defaultdict(dict)
+        types=defaultdict(lambda:defaultdict(set))
+        for atom in base:
+            if not atom.positive: continue
+            if atom.predicate=='quantity':
+                counts[atom.value][atom.subject]=atom
+            if atom.predicate in {'type','named'}:
+                if Atom('type',atom.subject,atom.value,positive=False) not in base:
+                    types[atom.value][atom.subject].update(base[atom])
+        for noun,entries in counts.items():
+            if len(entries)<2: continue
+            names=sorted(entries,key=lambda n:min(min(p) for p in base[entries[n]]))
+            group=Atom('quantity_group','|'.join(names),noun,str(sum(int(entries[n].object) for n in names)))
+            add(group,[entries[n] for n in names])
+        for noun,entries in types.items():
+            if len(entries)<2: continue
+            names=sorted(entries,key=lambda n:min(min(p) for p in entries[n]))
+            group=Atom('type_group','|'.join(names),noun)
+            proofs={frozenset().union(*ps) for ps in product(*(entries[n] for n in names))}
+            out[group]={a for a in proofs if not any(b<a for b in proofs)}
         self.facts=out
     def conclusions(self):
         results=[]

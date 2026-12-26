@@ -1,0 +1,26 @@
+test_commutative_and_revision (test_block2.Block2.test_commutative_and_revision) ... ok
+test_contradicted_schema (test_block2.Block2.test_contradicted_schema) ... ok
+test_direct_evidence (test_block2.Block2.test_direct_evidence) ... ok
+test_official_examples (test_block2.Block2.test_official_examples) ... ok
+test_separate_parts_do_not_create_assumptions (test_block2.Block2.test_separate_parts_do_not_create_assumptions) ... ok
+test_two_languages_randomized (test_block2.Block2.test_two_languages_randomized) ... ok
+test_check_morphology (test_block3.Block3.test_check_morphology) ... ok
+test_different_nouns_and_duplicates (test_block3.Block3.test_different_nouns_and_duplicates) ... ok
+test_generated_revision_and_negative_controls (test_block3.Block3.test_generated_revision_and_negative_controls) ... ok
+test_quantity (test_block3.Block3.test_quantity) ... ok
+test_spanish (test_block3.Block3.test_spanish) ... ok
+test_type_with_relations (test_block3.Block3.test_type_with_relations) ... ok
+test_all_definitions_randomized (test_engine.TestCNL.test_all_definitions_randomized) ... ok
+test_derive_and_retract (test_engine.TestCNL.test_derive_and_retract) ... ok
+test_equivalence (test_engine.TestCNL.test_equivalence) ... ok
+test_multiple_support_and_negative_exception (test_engine.TestCNL.test_multiple_support_and_negative_exception) ... ok
+test_reject_ungrammatical (test_engine.TestCNL.test_reject_ungrammatical) ... ok
+test_revision (test_engine.TestCNL.test_revision) ... ok
+test_revision_equivalent_forms (test_engine.TestCNL.test_revision_equivalent_forms) ... ok
+test_specific_article (test_engine.TestCNL.test_specific_article) ... ok
+test_unknowns_and_metamorphic (test_engine.TestCNL.test_unknowns_and_metamorphic) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.522s
+
+OK
